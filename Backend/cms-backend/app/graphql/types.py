@@ -6,6 +6,8 @@ Los nombres Python van en snake_case y Strawberry los publica en camelCase
 
 from __future__ import annotations
 
+from enum import Enum
+
 import strawberry
 
 from ..models import About as AboutModel
@@ -319,4 +321,88 @@ class Landing:
                 LandingSocialLink(platform=l.get("platform", ""), url=l.get("url", ""))
                 for l in payload.get("socialLinks") or []
             ],
+        )
+
+
+# ---------------- Métricas de tráfico web ----------------
+@strawberry.enum(name="MetricsRange")
+class MetricsRange(Enum):
+    LAST_7_DAYS = "last_7_days"
+    LAST_30_DAYS = "last_30_days"
+    LAST_365_DAYS = "last_365_days"
+
+
+@strawberry.type
+class MetricsTotals:
+    page_views: int
+    sessions: int
+    project_opens: int
+    contact_submissions: int
+    conversion_rate: float
+
+
+@strawberry.type
+class MetricsPoint:
+    bucket: str
+    label: str
+    page_views: int
+    sessions: int
+    project_opens: int
+
+
+@strawberry.type
+class MetricsBreakdown:
+    key: str
+    label: str
+    value: int
+
+
+def _breakdown(items: list[dict]) -> list["MetricsBreakdown"]:
+    return [MetricsBreakdown(**item) for item in items]
+
+
+@strawberry.type
+class Metrics:
+    range: str
+    range_start: str
+    range_end: str
+    granularity: str
+    totals: MetricsTotals
+    series: list[MetricsPoint]
+    top_projects: list[MetricsBreakdown]
+    top_sections: list[MetricsBreakdown]
+    top_referrers: list[MetricsBreakdown]
+    top_outbound: list[MetricsBreakdown]
+    devices: list[MetricsBreakdown]
+
+    @classmethod
+    def from_snapshot(cls, data: dict) -> "Metrics":
+        totals = data["totals"]
+        return cls(
+            range=data["range"],
+            range_start=data["rangeStart"],
+            range_end=data["rangeEnd"],
+            granularity=data["granularity"],
+            totals=MetricsTotals(
+                page_views=totals["pageViews"],
+                sessions=totals["sessions"],
+                project_opens=totals["projectOpens"],
+                contact_submissions=totals["contactSubmissions"],
+                conversion_rate=totals["conversionRate"],
+            ),
+            series=[
+                MetricsPoint(
+                    bucket=point["bucket"],
+                    label=point["label"],
+                    page_views=point["pageViews"],
+                    sessions=point["sessions"],
+                    project_opens=point["projectOpens"],
+                )
+                for point in data["series"]
+            ],
+            top_projects=_breakdown(data["topProjects"]),
+            top_sections=_breakdown(data["topSections"]),
+            top_referrers=_breakdown(data["topReferrers"]),
+            top_outbound=_breakdown(data["topOutbound"]),
+            devices=_breakdown(data["devices"]),
         )

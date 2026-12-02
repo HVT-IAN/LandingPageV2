@@ -357,6 +357,24 @@ class MetricsBreakdown:
     value: int
 
 
+@strawberry.type
+class MetricsToday:
+    page_views: int
+    sessions: int
+    contact_submissions: int
+
+
+@strawberry.type
+class MetricsMonth:
+    bucket: str
+    label: str
+    page_views: int
+    sessions: int
+    project_opens: int
+    contact_submissions: int
+    conversion_rate: float
+
+
 def _breakdown(items: list[dict]) -> list["MetricsBreakdown"]:
     return [MetricsBreakdown(**item) for item in items]
 
@@ -368,7 +386,12 @@ class Metrics:
     range_end: str
     granularity: str
     totals: MetricsTotals
+    previous_totals: MetricsTotals
+    today: MetricsToday
+    avg_daily: float
+    best_day: MetricsPoint | None
     series: list[MetricsPoint]
+    monthly: list[MetricsMonth]
     top_projects: list[MetricsBreakdown]
     top_sections: list[MetricsBreakdown]
     top_referrers: list[MetricsBreakdown]
@@ -377,28 +400,52 @@ class Metrics:
 
     @classmethod
     def from_snapshot(cls, data: dict) -> "Metrics":
-        totals = data["totals"]
+        def totals_from(item: dict) -> MetricsTotals:
+            return MetricsTotals(
+                page_views=item["pageViews"],
+                sessions=item["sessions"],
+                project_opens=item["projectOpens"],
+                contact_submissions=item["contactSubmissions"],
+                conversion_rate=item["conversionRate"],
+            )
+
+        def point_from(item: dict) -> MetricsPoint:
+            return MetricsPoint(
+                bucket=item["bucket"],
+                label=item["label"],
+                page_views=item["pageViews"],
+                sessions=item["sessions"],
+                project_opens=item["projectOpens"],
+            )
+
+        today = data["today"]
+        best_day = data.get("bestDay")
         return cls(
             range=data["range"],
             range_start=data["rangeStart"],
             range_end=data["rangeEnd"],
             granularity=data["granularity"],
-            totals=MetricsTotals(
-                page_views=totals["pageViews"],
-                sessions=totals["sessions"],
-                project_opens=totals["projectOpens"],
-                contact_submissions=totals["contactSubmissions"],
-                conversion_rate=totals["conversionRate"],
+            totals=totals_from(data["totals"]),
+            previous_totals=totals_from(data["previousTotals"]),
+            today=MetricsToday(
+                page_views=today["pageViews"],
+                sessions=today["sessions"],
+                contact_submissions=today["contactSubmissions"],
             ),
-            series=[
-                MetricsPoint(
-                    bucket=point["bucket"],
-                    label=point["label"],
-                    page_views=point["pageViews"],
-                    sessions=point["sessions"],
-                    project_opens=point["projectOpens"],
+            avg_daily=data["avgDaily"],
+            best_day=point_from(best_day) if best_day else None,
+            series=[point_from(point) for point in data["series"]],
+            monthly=[
+                MetricsMonth(
+                    bucket=month["bucket"],
+                    label=month["label"],
+                    page_views=month["pageViews"],
+                    sessions=month["sessions"],
+                    project_opens=month["projectOpens"],
+                    contact_submissions=month["contactSubmissions"],
+                    conversion_rate=month["conversionRate"],
                 )
-                for point in data["series"]
+                for month in data["monthly"]
             ],
             top_projects=_breakdown(data["topProjects"]),
             top_sections=_breakdown(data["topSections"]),

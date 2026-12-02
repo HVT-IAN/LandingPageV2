@@ -34,7 +34,12 @@ query Metrics($range: MetricsRange!) {
     rangeEnd
     granularity
     totals { pageViews sessions projectOpens contactSubmissions conversionRate }
+    previousTotals { pageViews sessions projectOpens contactSubmissions conversionRate }
+    today { pageViews sessions contactSubmissions }
+    avgDaily
+    bestDay { bucket label pageViews sessions projectOpens }
     series { bucket label pageViews sessions projectOpens }
+    monthly { bucket label pageViews sessions projectOpens contactSubmissions conversionRate }
     topProjects { key label value }
     topSections { key label value }
     topReferrers { key label value }
@@ -199,6 +204,13 @@ def test_metrics_totals_breakdowns_and_ranges(client):
         "contactSubmissions": 1,
         "conversionRate": 33.3,
     }
+    # El evento de hace 10 días cae en la ventana anterior de 7 días.
+    assert week["previousTotals"]["pageViews"] == 1
+    assert week["today"] == {"pageViews": 3, "sessions": 3, "contactSubmissions": 1}
+    assert week["avgDaily"] == 0.4
+    assert week["bestDay"]["pageViews"] == 3
+    assert len(week["monthly"]) == 12
+    assert sum(month["pageViews"] for month in week["monthly"]) == 4
     assert week["topProjects"] == [{"key": "deco-one", "label": "DECO-ONE", "value": 2}]
     assert week["topSections"] == [{"key": "panel-proyectos", "label": "Proyectos", "value": 1}]
     assert {item["key"]: item["value"] for item in week["topReferrers"]} == {
@@ -218,10 +230,12 @@ def test_metrics_totals_breakdowns_and_ranges(client):
     assert month["totals"]["pageViews"] == 4
     assert month["totals"]["sessions"] == 4
     assert month["totals"]["conversionRate"] == 25.0
+    assert month["previousTotals"]["pageViews"] == 0
 
     year = gql(client, METRICS_QUERY, {"range": "LAST_365_DAYS"})["data"]["metrics"]
     assert year["granularity"] == "month"
     assert len(year["series"]) == 12
+    assert len(year["monthly"]) == 12
     assert year["totals"]["pageViews"] == 4
 
 

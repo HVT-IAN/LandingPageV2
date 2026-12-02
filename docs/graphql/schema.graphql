@@ -89,7 +89,12 @@ type Metrics {
   rangeEnd: String!
   granularity: String!
   totals: MetricsTotals!
+  previousTotals: MetricsTotals!
+  today: MetricsToday!
+  avgDaily: Float!
+  bestDay: MetricsPoint
   series: [MetricsPoint!]!
+  monthly: [MetricsMonth!]!
   topProjects: [MetricsBreakdown!]!
   topSections: [MetricsBreakdown!]!
   topReferrers: [MetricsBreakdown!]!
@@ -101,6 +106,16 @@ type MetricsBreakdown {
   key: String!
   label: String!
   value: Int!
+}
+
+type MetricsMonth {
+  bucket: String!
+  label: String!
+  pageViews: Int!
+  sessions: Int!
+  projectOpens: Int!
+  contactSubmissions: Int!
+  conversionRate: Float!
 }
 
 type MetricsPoint {
@@ -115,6 +130,12 @@ enum MetricsRange {
   LAST_7_DAYS
   LAST_30_DAYS
   LAST_365_DAYS
+}
+
+type MetricsToday {
+  pageViews: Int!
+  sessions: Int!
+  contactSubmissions: Int!
 }
 
 type MetricsTotals {

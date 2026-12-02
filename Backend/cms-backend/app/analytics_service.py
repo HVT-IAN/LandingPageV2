@@ -25,7 +25,7 @@ from .models import AnalyticsEvent, Message, Project
 from .schemas import AnalyticsEventIn
 from .services import analytics_rate_limited
 
-# Rango visible -> (días de retención consultados, granularidad)
+# Rango visible -> (días del rango, granularidad)
 RANGES: dict[str, tuple[int, str]] = {
     "last_7_days": (7, "day"),
     "last_30_days": (30, "day"),
@@ -153,8 +153,14 @@ def _daily_label(value: date) -> str:
     return f"{value.day} {MONTHS_ES[value.month - 1]}"
 
 
-def _range_bounds(range_key: str) -> tuple[datetime, datetime, str, list[tuple[str, str]]]:
-    """Devuelve (desde, hasta, granularidad, buckets con etiqueta)."""
+def _month_label(year: int, month: int) -> str:
+    return f"{MONTHS_ES[month - 1]} {year % 100:02d}"
+
+
+def _range_bounds(
+    range_key: str,
+) -> tuple[datetime, datetime, str, list[tuple[str, str]], datetime]:
+    """Devuelve (desde, hasta, granularidad, buckets, inicio del periodo previo)."""
 
     days, granularity = RANGES[range_key]
     now = _utc_now()
@@ -165,12 +171,12 @@ def _range_bounds(range_key: str) -> tuple[datetime, datetime, str, list[tuple[s
         for offset in range(11, -1, -1):
             year, month_index = divmod(total - offset, 12)
             month = month_index + 1
-            buckets.append(
-                (f"{year:04d}-{month:02d}", f"{MONTHS_ES[month - 1]} {year % 100:02d}")
-            )
+            buckets.append((f"{year:04d}-{month:02d}", _month_label(year, month)))
         start_year, start_month_index = divmod(total - 11, 12)
         start = datetime(start_year, start_month_index + 1, 1, tzinfo=timezone.utc)
-        return start, now, granularity, buckets
+        prev_year, prev_month_index = divmod(total - 23, 12)
+        previous_start = datetime(prev_year, prev_month_index + 1, 1, tzinfo=timezone.utc)
+        return start, now, granularity, buckets, previous_start
 
     today = now.date()
     start_date = today - timedelta(days=days - 1)
@@ -182,7 +188,106 @@ def _range_bounds(range_key: str) -> tuple[datetime, datetime, str, list[tuple[s
         for offset in range(days)
     ]
     start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-    return start, now, granularity, buckets
+    previous_start = start - timedelta(days=days)
+    return start, now, granularity, buckets, previous_start
+
+
+def _window_totals(db: Session, start: datetime, end: datetime | None = None) -> dict:
+    """Totales de una ventana temporal, listos para GraphQL."""
+
+    event_filters = [AnalyticsEvent.created_at >= start]
+    message_filters = [Message.created_at >= start]
+    if end is not None:
+        event_filters.append(AnalyticsEvent.created_at < end)
+        message_filters.append(Message.created_at < end)
+
+    rows = db.scalars(select(AnalyticsEvent).where(*event_filters)).all()
+    page_views = 0
+    project_opens = 0
+    sessions: set[str] = set()
+    for row in rows:
+        if row.event_name == "page_view":
+            page_views += 1
+            sessions.add(row.session_hash)
+        elif row.event_name == "project_open":
+            project_opens += 1
+
+    contacts = (
+        db.scalar(select(func.count()).select_from(Message).where(*message_filters)) or 0
+    )
+    total_sessions = len(sessions)
+    return {
+        "pageViews": page_views,
+        "sessions": total_sessions,
+        "projectOpens": project_opens,
+        "contactSubmissions": contacts,
+        "conversionRate": (
+            round(contacts / total_sessions * 100, 1) if total_sessions else 0.0
+        ),
+    }
+
+
+def _monthly_series(db: Session) -> list[dict]:
+    """Siempre 12 meses, independiente del rango visible."""
+
+    now = _utc_now()
+    total = now.year * 12 + (now.month - 1)
+    months: list[tuple[str, str]] = []
+    for offset in range(11, -1, -1):
+        year, month_index = divmod(total - offset, 12)
+        month = month_index + 1
+        months.append((f"{year:04d}-{month:02d}", _month_label(year, month)))
+
+    start_year, start_month_index = divmod(total - 11, 12)
+    start = datetime(start_year, start_month_index + 1, 1, tzinfo=timezone.utc)
+
+    buckets: dict[str, dict] = {
+        key: {
+            "bucket": key,
+            "label": label,
+            "pageViews": 0,
+            "sessions": set(),
+            "projectOpens": 0,
+            "contactSubmissions": 0,
+        }
+        for key, label in months
+    }
+
+    rows = db.scalars(
+        select(AnalyticsEvent).where(AnalyticsEvent.created_at >= start)
+    ).all()
+    for row in rows:
+        bucket = buckets.get(_as_utc(row.created_at).strftime("%Y-%m"))
+        if bucket is None:
+            continue
+        if row.event_name == "page_view":
+            bucket["pageViews"] += 1
+            bucket["sessions"].add(row.session_hash)
+        elif row.event_name == "project_open":
+            bucket["projectOpens"] += 1
+
+    messages = db.scalars(select(Message).where(Message.created_at >= start)).all()
+    for message in messages:
+        bucket = buckets.get(_as_utc(message.created_at).strftime("%Y-%m"))
+        if bucket is not None:
+            bucket["contactSubmissions"] += 1
+
+    result = []
+    for bucket in buckets.values():
+        sessions = len(bucket["sessions"])
+        contacts = bucket["contactSubmissions"]
+        result.append(
+            {
+                "bucket": bucket["bucket"],
+                "label": bucket["label"],
+                "pageViews": bucket["pageViews"],
+                "sessions": sessions,
+                "projectOpens": bucket["projectOpens"],
+                "contactSubmissions": contacts,
+                "conversionRate": round(contacts / sessions * 100, 1) if sessions else 0.0,
+            }
+        )
+    return result
 
 
 def _breakdown(values: dict[str, int], labels: dict[str, str] | None = None) -> list[dict]:
@@ -201,7 +306,7 @@ def metrics_snapshot(db: Session, range_key: str = "last_30_days") -> dict:
     if range_key not in RANGES:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Rango de métricas inválido")
 
-    start, end, granularity, buckets = _range_bounds(range_key)
+    start, end, granularity, buckets, previous_start = _range_bounds(range_key)
 
     series: dict[str, dict] = {
         key: {
@@ -216,40 +321,33 @@ def metrics_snapshot(db: Session, range_key: str = "last_30_days") -> dict:
 
     rows = db.scalars(
         select(AnalyticsEvent)
-        .where(AnalyticsEvent.created_at >= start)
+        .where(AnalyticsEvent.created_at >= start, AnalyticsEvent.created_at <= end)
         .order_by(AnalyticsEvent.created_at)
     ).all()
 
-    all_sessions: set[str] = set()
-    page_views = 0
-    project_opens = 0
     projects: dict[str, int] = {}
     sections: dict[str, int] = {}
     referrers: dict[str, int] = {}
     outbound: dict[str, int] = {}
     devices = {device: 0 for device in DEVICES}
+    daily: dict[date, dict] = {}
 
     for row in rows:
         created = _as_utc(row.created_at)
-        if created < start:
-            continue
-
         key = created.strftime("%Y-%m") if granularity == "month" else created.date().isoformat()
         bucket = series.get(key)
-
-        all_sessions.add(row.session_hash)
-        if bucket is not None:
-            bucket["sessions"].add(row.session_hash)
+        day = daily.setdefault(created.date(), {"pageViews": 0, "sessions": set()})
 
         if row.event_name == "page_view":
-            page_views += 1
             if bucket is not None:
                 bucket["pageViews"] += 1
+                bucket["sessions"].add(row.session_hash)
+            day["pageViews"] += 1
+            day["sessions"].add(row.session_hash)
             devices[row.device] = devices.get(row.device, 0) + 1
             host = row.referrer_host or "directo"
             referrers[host] = referrers.get(host, 0) + 1
         elif row.event_name == "project_open":
-            project_opens += 1
             if bucket is not None:
                 bucket["projectOpens"] += 1
             slug = row.project_slug or "sin-slug"
@@ -266,25 +364,38 @@ def metrics_snapshot(db: Session, range_key: str = "last_30_days") -> dict:
         for project in db.scalars(select(Project).where(Project.slug.in_(projects))).all():
             project_titles[project.slug] = project.title
 
-    contacts = (
-        db.scalar(select(func.count()).select_from(Message).where(Message.created_at >= start))
-        or 0
-    )
-    sessions = len(all_sessions)
-    conversion = round(contacts / sessions * 100, 1) if sessions else 0.0
+    best_day = None
+    if daily:
+        best_date, best_values = max(
+            daily.items(), key=lambda item: (item[1]["pageViews"], item[0])
+        )
+        best_day = {
+            "bucket": best_date.isoformat(),
+            "label": _daily_label(best_date),
+            "pageViews": best_values["pageViews"],
+            "sessions": len(best_values["sessions"]),
+            "projectOpens": 0,
+        }
+
+    days_in_range = RANGES[range_key][0]
+    totals = _window_totals(db, start, end)
+    today_start = datetime(end.year, end.month, end.day, tzinfo=timezone.utc)
+    today = _window_totals(db, today_start, end)
 
     return {
         "range": range_key,
         "rangeStart": start.isoformat(),
         "rangeEnd": end.isoformat(),
         "granularity": granularity,
-        "totals": {
-            "pageViews": page_views,
-            "sessions": sessions,
-            "projectOpens": project_opens,
-            "contactSubmissions": contacts,
-            "conversionRate": conversion,
+        "totals": totals,
+        "previousTotals": _window_totals(db, previous_start, start),
+        "today": {
+            "pageViews": today["pageViews"],
+            "sessions": today["sessions"],
+            "contactSubmissions": today["contactSubmissions"],
         },
+        "avgDaily": round(totals["pageViews"] / days_in_range, 1),
+        "bestDay": best_day,
         "series": [
             {
                 "bucket": item["bucket"],
@@ -295,6 +406,7 @@ def metrics_snapshot(db: Session, range_key: str = "last_30_days") -> dict:
             }
             for item in series.values()
         ],
+        "monthly": _monthly_series(db),
         "topProjects": _breakdown(projects, project_titles),
         "topSections": _breakdown(sections, SECTION_LABELS),
         "topReferrers": _breakdown(referrers),

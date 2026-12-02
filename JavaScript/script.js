@@ -240,6 +240,122 @@ const esLocal = location.hostname === "127.0.0.1"
   || location.protocol === "file:";
 const API_BASE = esLocal ? "http://127.0.0.1:8000/api/v1/public" : API_PRODUCCION;
 
+// ===== Analítica propia (tráfico web) =====
+// Eventos anónimos: sin cookies, sin IP y sin user-agent. La sesión vive en
+// sessionStorage y el backend solo guarda un hash. Nunca se ejecuta en /admin.
+const ANALITICA_ACTIVA = !/^\/admin(\/|$)/.test(location.pathname)
+  && !["1", "yes"].includes(navigator.doNotTrack || "");
+const ANALITICA_CLAVE = "actmijangos:analitica:sesion:v1";
+const ANALITICA_ENVIADOS = new Set();
+let analiticaSesion = null;
+
+function idSesionAnalitica() {
+  if (analiticaSesion) return analiticaSesion;
+  try {
+    let guardado = sessionStorage.getItem(ANALITICA_CLAVE);
+    if (!guardado) {
+      guardado = (crypto.randomUUID && crypto.randomUUID())
+        || "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem(ANALITICA_CLAVE, guardado);
+    }
+    analiticaSesion = guardado;
+  } catch (error) {
+    // Modo privado: sesión efímera en memoria.
+    analiticaSesion = "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+  return analiticaSesion;
+}
+
+function hostReferente() {
+  try {
+    if (!document.referrer) return "";
+    const url = new URL(document.referrer);
+    return url.hostname === location.hostname ? "" : url.hostname;
+  } catch (error) {
+    return "";
+  }
+}
+
+function enviarEvento(nombre, datos) {
+  if (!ANALITICA_ACTIVA) return;
+
+  const cuerpo = JSON.stringify({
+    event: nombre,
+    session_id: idSesionAnalitica(),
+    path: location.pathname || "/",
+    section: "",
+    project_slug: "",
+    referrer_host: "",
+    target: "",
+    ...datos
+  });
+
+  try {
+    const peticion = fetch(API_BASE + "/analytics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: cuerpo,
+      keepalive: true
+    });
+    if (peticion && typeof peticion.catch === "function") peticion.catch(() => {});
+  } catch (error) {
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon(API_BASE + "/analytics", cuerpo);
+    } catch (errorBeacon) {
+      // La analítica nunca debe romper la página.
+    }
+  }
+}
+
+function enviarUnaVez(clave, nombre, datos) {
+  if (ANALITICA_ENVIADOS.has(clave)) return;
+  ANALITICA_ENVIADOS.add(clave);
+  enviarEvento(nombre, datos);
+}
+
+function iniciarAnalitica() {
+  if (!ANALITICA_ACTIVA) return;
+
+  enviarEvento("page_view", { referrer_host: hostReferente() });
+
+  // Una vista por sección y sesión.
+  if ("IntersectionObserver" in window) {
+    const observador = new IntersectionObserver((entradas) => {
+      for (const entrada of entradas) {
+        if (!entrada.isIntersecting) continue;
+        const id = entrada.target.id;
+        enviarUnaVez("seccion:" + id, "section_view", { section: id });
+      }
+    }, { threshold: 0.4 });
+    secciones.forEach((seccion) => observador.observe(seccion));
+  }
+
+  // Apertura de proyecto (los botones se recrean al cargar la API).
+  document.addEventListener("click", (evento) => {
+    const boton = evento.target.closest(".botonProyectos");
+    if (!boton) return;
+    enviarEvento("project_open", { project_slug: boton.dataset.slug || "" });
+  });
+
+  // Salidas: enlaces externos y correo.
+  document.addEventListener("click", (evento) => {
+    const enlace = evento.target.closest("a[href]");
+    if (!enlace) return;
+    let destino = "";
+    try {
+      const url = new URL(enlace.href, location.href);
+      if (url.protocol === "mailto:") {
+        destino = "email";
+      } else if (/^https?:$/.test(url.protocol) && url.hostname !== location.hostname) {
+        destino = url.hostname;
+      }
+    } catch (error) {
+      return;
+    }
+    if (destino) enviarUnaVez("salida:" + destino, "outbound_click", { target: destino });
+  });
+}
+
 // Elementos del hero / settings para actualizar dinámicamente
 const heroTitle = document.querySelector("#inicio h1.FuenteTitulos");
 const heroSubtitle = document.querySelector("#inicio h3.subtituloTitulo");
@@ -492,6 +608,9 @@ function iniciarLanding() {
   // El formulario se engancha de inmediato, sin esperar a la API.
   initFormularioContacto();
 
+  // Analítica anónima: no bloquea la carga ni depende de la API.
+  iniciarAnalitica();
+
   // Si una imagen dinámica cambia la altura del contenido, recalcular el
   // scroll y la mezcla de Three.js.
   document.querySelectorAll("#detalle-imagen, #about-foto").forEach((imagen) => {
@@ -563,6 +682,7 @@ function pintarProyectos(proyectos) {
     btn.textContent = proyecto?.title || "Proyecto " + (i + 1);
     btn.dataset.imagen = proyecto?.image?.url || "img/placeholder-proyecto.svg";
     btn.dataset.repo = proyecto?.repoUrl || "";
+    btn.dataset.slug = proyecto?.slug || "";
     btn.setAttribute("aria-pressed", i === 0 ? "true" : "false");
     btn.addEventListener("click", () => mostrarProyecto(btn));
 

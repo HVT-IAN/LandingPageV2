@@ -274,6 +274,24 @@ export const DELETE_MESSAGE_MUTATION = /* GraphQL */ `
   }
 `;
 
+export const GET_METRICS_QUERY = /* GraphQL */ `
+  query GetMetrics($range: MetricsRange!) {
+    metrics(range: $range) {
+      range
+      rangeStart
+      rangeEnd
+      granularity
+      totals { pageViews sessions projectOpens contactSubmissions conversionRate }
+      series { bucket label pageViews sessions projectOpens }
+      topProjects { key label value }
+      topSections { key label value }
+      topReferrers { key label value }
+      topOutbound { key label value }
+      devices { key label value }
+    }
+  }
+`;
+
 export const UPLOAD_IMAGE_MUTATION = /* GraphQL */ `
   mutation UploadImage($file: Upload!) {
     uploadImage(file: $file) {

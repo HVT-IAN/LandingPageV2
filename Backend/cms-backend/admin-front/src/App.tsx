@@ -18,6 +18,7 @@ import { ProjectsView } from "./views/ProjectsView";
 import { SettingsView } from "./views/SettingsView";
 import { SkillsView } from "./views/SkillsView";
 import { SocialLinksView } from "./views/SocialLinksView";
+import { MetricsView } from "./views/MetricsView";
 
 type SectionKey =
   | "projects"
@@ -25,7 +26,8 @@ type SectionKey =
   | "settings"
   | "skills"
   | "social"
-  | "messages";
+  | "messages"
+  | "metrics";
 
 interface RouteState {
   section: SectionKey;
@@ -200,6 +202,7 @@ export const App: React.FC = () => {
     { key: "skills", label: "Tecnologías" },
     { key: "social", label: "Redes sociales" },
     { key: "messages", label: "Mensajes", badge: unreadCount },
+  { key: "metrics", label: "Métricas" },
   ];
 
   return (
@@ -283,6 +286,7 @@ export const App: React.FC = () => {
         {route.section === "messages" && (
           <MessagesView onUnreadCountChange={() => void refreshUnreadCount()} />
         )}
+        {route.section === "metrics" && <MetricsView />}
       </main>
     </div>
   );

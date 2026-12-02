@@ -282,7 +282,12 @@ export const GET_METRICS_QUERY = /* GraphQL */ `
       rangeEnd
       granularity
       totals { pageViews sessions projectOpens contactSubmissions conversionRate }
+      previousTotals { pageViews sessions projectOpens contactSubmissions conversionRate }
+      today { pageViews sessions contactSubmissions }
+      avgDaily
+      bestDay { bucket label pageViews sessions projectOpens }
       series { bucket label pageViews sessions projectOpens }
+      monthly { bucket label pageViews sessions projectOpens contactSubmissions conversionRate }
       topProjects { key label value }
       topSections { key label value }
       topReferrers { key label value }

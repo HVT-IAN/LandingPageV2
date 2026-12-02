@@ -18,7 +18,11 @@ import { ProjectsView } from "./views/ProjectsView";
 import { SettingsView } from "./views/SettingsView";
 import { SkillsView } from "./views/SkillsView";
 import { SocialLinksView } from "./views/SocialLinksView";
-import { MetricsView } from "./views/MetricsView";
+
+// El panel de métricas carga Recharts: se descarga solo al entrar en la vista.
+const MetricsView = React.lazy(() =>
+  import("./views/MetricsView").then((module) => ({ default: module.MetricsView }))
+);
 
 type SectionKey =
   | "projects"
@@ -286,7 +290,17 @@ export const App: React.FC = () => {
         {route.section === "messages" && (
           <MessagesView onUnreadCountChange={() => void refreshUnreadCount()} />
         )}
-        {route.section === "metrics" && <MetricsView />}
+        {route.section === "metrics" && (
+          <React.Suspense
+            fallback={
+              <div className="state-box" role="status" aria-live="polite">
+                Cargando métricas…
+              </div>
+            }
+          >
+            <MetricsView />
+          </React.Suspense>
+        )}
       </main>
     </div>
   );

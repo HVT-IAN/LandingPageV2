@@ -59,3 +59,4 @@ La API y el panel se despliegan por separado desde
 - [API REST](https://github.com/HVT-IAN/LandingPageV2-API/blob/main/docs/REST.md)
 - [Despliegue API + Neon](https://github.com/HVT-IAN/LandingPageV2-API/blob/main/docs/DEPLOY.md)
 - [Panel de administración](https://github.com/HVT-IAN/LandingPageV2-CMS/blob/main/docs/README.md)
+- [Métricas de tráfico](https://github.com/HVT-IAN/LandingPageV2-API/blob/main/docs/METRICAS.md)

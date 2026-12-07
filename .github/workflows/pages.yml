@@ -29,7 +29,7 @@ jobs:
       - name: Preparar sitio estático
         run: |
           mkdir -p _site
-          cp -r index.html favicon.svg Css JavaScript img _site/
+          cp -r index.html devblog.html devblog-fixture.json favicon.svg Css JavaScript img _site/
           touch _site/.nojekyll
 
       - name: Configurar Pages

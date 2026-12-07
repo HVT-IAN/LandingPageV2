@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevBlog — Ian Oscani</title>
+    <meta name="description"
+        content="DevBlog de Ian Oscani: notas técnicas sobre desarrollo frontend, Three.js, CSS, arquitectura y APIs.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500&family=Poppins:wght@500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="Css/devblog.css">
+</head>
+
+<body>
+    <a href="#contenido-principal" class="saltarContenido">Saltar al contenido</a>
+
+    <canvas id="fondoThreeBlog" aria-hidden="true"></canvas>
+
+    <!-- Marco visual coherente con la landing -->
+    <div class="marcoVisual" aria-hidden="true">
+        <div class="marcoLinea marcoSuperior"></div>
+        <div class="marcoLinea marcoInferior"></div>
+        <div class="marcoLinea marcoIzquierdo"></div>
+        <div class="marcoLinea marcoDerecho"></div>
+    </div>
+
+    <!-- Cabecera fija -->
+    <header class="barraNavegacion">
+        <a href="index.html" class="logoFijo" aria-label="Ian Oscani — Ir al inicio">IAN OSCANI</a>
+        <nav id="menuBlog" aria-label="Navegación principal">
+            <ul>
+                <li><a href="index.html" class="enlaceNav">INICIO</a></li>
+                <li><a href="#listado-blog" class="enlaceNav activo">BLOG</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main id="contenido-principal" class="contenedorBlog">
+        <section class="portadaBlog" aria-labelledby="titulo-blog">
+            <h1 id="titulo-blog" class="tituloPrincipal">DEVBLOG</h1>
+            <p class="subtituloBlog">
+                Bitácora de desarrollo frontend, gráficos WebGL, arquitectura de interfaces y decisiones técnicas.
+            </p>
+            <div class="accionesPortada">
+                <a href="index.html" class="botonTriangular">
+                    <span class="botonTriangular__texto">← Volver al Inicio</span>
+                </a>
+            </div>
+        </section>
+
+        <section id="listado-blog" class="seccionListado" aria-labelledby="titulo-listado">
+            <h2 id="titulo-listado" class="soloLectores">Artículos publicados</h2>
+
+            <!-- Estado de carga / error / vacío -->
+            <div id="estadoBlog" class="estadoBlog" role="status" aria-live="polite" hidden>
+                <p id="estadoMensaje" class="estadoBlog__mensaje"></p>
+                <button type="button" id="botonReintentar" class="botonTriangular" hidden>
+                    <span class="botonTriangular__texto">Reintentar</span>
+                </button>
+            </div>
+
+            <div id="listaPosts" class="gridPosts">
+                <!-- Tarjetas generadas dinámicamente -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de detalle del post -->
+    <div id="modalPost" class="modalPost" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+        <div class="modalPost__backdrop" data-cerrar-modal></div>
+        <article class="modalPost__panel" tabindex="-1">
+            <header class="modalPost__cabecera">
+                <div class="modalPost__meta">
+                    <time id="modalFecha" class="modalPost__fecha"></time>
+                    <div id="modalTags" class="modalPost__tags"></div>
+                </div>
+                <button type="button" id="cerrarModal" class="botonTriangular modalPost__cerrar"
+                    aria-label="Cerrar artículo">
+                    <span class="botonTriangular__texto">Cerrar ✕</span>
+                </button>
+            </header>
+            <h2 id="modalTitulo" class="modalPost__titulo"></h2>
+            <div id="modalContenido" class="modalPost__contenido"></div>
+        </article>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="JavaScript/three-fondo.js"></script>
+    <script src="JavaScript/devblog.js"></script>
+</body>
+
+</html>

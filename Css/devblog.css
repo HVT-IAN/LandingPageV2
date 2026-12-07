@@ -1,0 +1,598 @@
+:root {
+    --margen: 40px;
+    --margenMovil: 10px;
+    --inset: calc(var(--margen) + 2px);
+    --insetMovil: calc(var(--margenMovil) + 2px);
+    --aire: 48px;
+    --aireMovil: 20px;
+
+    --fuenteTecnica: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+    --fuenteDisplay: "Poppins", sans-serif;
+    --fuenteTexto: "Montserrat", sans-serif;
+
+    --fondo: #ffffff;
+    --superficie: rgba(255, 255, 255, 0.88);
+    --texto: #171717;
+    --textoTenue: rgba(23, 23, 23, 0.75);
+    --linea: rgba(23, 23, 23, 0.22);
+    --acento: #0f766e;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--fondo);
+    background-image: radial-gradient(circle, rgba(23, 23, 23, 0.14) 0.5px, transparent 0.6px);
+    background-size: 9px 9px;
+    background-attachment: fixed;
+    color: var(--texto);
+    font-family: var(--fuenteTexto);
+    font-weight: 300;
+    line-height: 1.65;
+    overflow-x: hidden;
+    min-height: 100vh;
+}
+
+a {
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 3px;
+}
+
+.soloLectores {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.saltarContenido {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 100;
+    background: var(--texto);
+    color: var(--fondo);
+    padding: 8px 14px;
+    font-family: var(--fuenteDisplay);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.2s ease;
+}
+
+.saltarContenido:focus {
+    top: 12px;
+}
+
+/* --- Fondo Three.js independiente --- */
+#fondoThreeBlog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+}
+
+/* --- Marco visual --- */
+.marcoVisual {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.marcoLinea {
+    position: fixed;
+    background: transparent;
+}
+
+.marcoSuperior {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--margen);
+    border-bottom: 1px solid var(--linea);
+}
+
+.marcoInferior {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--margen);
+    border-top: 1px solid var(--linea);
+}
+
+.marcoIzquierdo {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--margen);
+    border-right: 1px solid var(--linea);
+}
+
+.marcoDerecho {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--margen);
+    border-left: 1px solid var(--linea);
+}
+
+/* --- Barra de navegacion fija --- */
+.barraNavegacion {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--margen);
+    padding: 0 var(--inset);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    font-family: var(--fuenteDisplay);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(6px);
+}
+
+.logoFijo {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--texto);
+    text-decoration: none;
+}
+
+#menuBlog ul {
+    display: flex;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.enlaceNav {
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--textoTenue);
+    text-decoration: none;
+    padding: 6px 14px;
+    transition: color 0.3s ease;
+}
+
+.enlaceNav::before,
+.enlaceNav::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    clip-path: polygon(0% 0%, 0% 0%, 0% 0%);
+    z-index: -1;
+    pointer-events: none;
+}
+
+.enlaceNav::before {
+    background-color: rgba(194, 194, 194, 0.65);
+    transition: clip-path 0.3s ease;
+}
+
+.enlaceNav::after {
+    background-color: rgba(23, 23, 23, 0.45);
+    transform: translate(10px, 10px) rotate(2deg);
+    transition: clip-path 0.4s ease-out;
+    opacity: 0.3;
+}
+
+.enlaceNav:hover,
+.enlaceNav.activo {
+    color: var(--texto);
+}
+
+.enlaceNav:hover::before,
+.enlaceNav:hover::after,
+.enlaceNav.activo::before,
+.enlaceNav.activo::after {
+    clip-path: polygon(79% 17%, 0% 79%, 100% 79%);
+}
+
+/* --- Boton triangular reutilizable (receta de la landing) --- */
+.botonTriangular {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-bottom: 1px solid var(--texto);
+    background: transparent;
+    color: var(--texto);
+    font-family: var(--fuenteDisplay);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    overflow: hidden;
+    transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.botonTriangular__texto {
+    position: relative;
+    z-index: 2;
+}
+
+.botonTriangular::before,
+.botonTriangular::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    clip-path: polygon(0% 0%, 0% 0%, 0% 0%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.botonTriangular::before {
+    background-color: #ffffff;
+    mix-blend-mode: difference;
+    transition: clip-path 0.3s ease;
+}
+
+.botonTriangular::after {
+    background-color: rgba(15, 118, 110, 0.35);
+    transform: translate(10px, 10px) rotate(2deg);
+    transition: clip-path 0.4s ease-out;
+}
+
+.botonTriangular:hover::before,
+.botonTriangular:hover::after,
+.botonTriangular.activo::before,
+.botonTriangular.activo::after {
+    clip-path: polygon(79% 17%, 0% 79%, 100% 79%);
+}
+
+/* --- Contenedor principal --- */
+.contenedorBlog {
+    position: relative;
+    z-index: 2;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: calc(var(--margen) + var(--aire)) calc(var(--margen) + var(--aire));
+}
+
+.portadaBlog {
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--linea);
+}
+
+.etiquetaTecnica {
+    font-family: var(--fuenteTecnica);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: var(--acento);
+    margin: 0 0 12px 0;
+    font-weight: 600;
+}
+
+.tituloPrincipal {
+    font-family: var(--fuenteDisplay);
+    font-weight: 700;
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: 0.04em;
+    margin: 0 0 16px 0;
+    color: #ffffff;
+    mix-blend-mode: difference;
+    -webkit-text-stroke: 1px #000000;
+    transition: 0.5s ease;
+    width: fit-content;
+}
+
+/* Mismo efecto "negativo" que el nombre de la landing: se invierte
+   al cruzarse con el fondo 3D y las partículas. */
+.tituloPrincipal:hover {
+    transform: scale(1.0035);
+    color: #515151;
+}
+
+.subtituloBlog {
+    max-width: 62ch;
+    font-size: 1rem;
+    color: var(--textoTenue);
+    margin: 0 0 24px 0;
+}
+
+.accionesPortada {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+/* --- Estado (loading / error / vacio) --- */
+.estadoBlog {
+    padding: 32px;
+    border: 1px solid var(--linea);
+    background: var(--superficie);
+    margin-bottom: 32px;
+    text-align: center;
+}
+
+.estadoBlog__mensaje {
+    margin: 0 0 16px 0;
+    font-weight: 500;
+    color: var(--texto);
+}
+
+/* --- Grid de posts --- */
+.gridPosts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.tarjetaPost {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px;
+    border: 1px solid var(--linea);
+    background: var(--superficie);
+    backdrop-filter: blur(4px);
+    transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.tarjetaPost:hover {
+    border-color: var(--texto);
+    transform: translateY(-2px);
+}
+
+.tarjetaPost__fecha {
+    display: block;
+    font-family: var(--fuenteTecnica);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--textoTenue);
+    margin-bottom: 10px;
+}
+
+.tarjetaPost__titulo {
+    font-family: var(--fuenteDisplay);
+    font-weight: 700;
+    font-size: 1.2rem;
+    line-height: 1.3;
+    margin: 0 0 12px 0;
+}
+
+.tarjetaPost__excerpt {
+    font-size: 0.95rem;
+    color: var(--textoTenue);
+    margin: 0 0 20px 0;
+}
+
+.tarjetaPost__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.etiquetaMini {
+    font-family: var(--fuenteTecnica);
+    font-size: 11px;
+    padding: 3px 8px;
+    border: 1px solid var(--linea);
+    color: var(--texto);
+    background: rgba(15, 118, 110, 0.08);
+}
+
+.tarjetaPost__pie {
+    display: flex;
+    justify-content: flex-start;
+}
+
+/* --- Modal de detalle --- */
+.modalPost {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.modalPost[hidden] {
+    display: none;
+}
+
+.modalPost__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(23, 23, 23, 0.55);
+    backdrop-filter: blur(4px);
+}
+
+.modalPost__panel {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 760px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--fondo);
+    border: 1px solid var(--texto);
+    padding: 36px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+}
+
+.modalPost__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--linea);
+}
+
+.modalPost__fecha {
+    display: block;
+    font-family: var(--fuenteTecnica);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--textoTenue);
+    margin-bottom: 8px;
+}
+
+.modalPost__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.modalPost__titulo {
+    font-family: var(--fuenteDisplay);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    line-height: 1.2;
+    margin: 0 0 24px 0;
+}
+
+.modalPost__contenido {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--texto);
+}
+
+.modalPost__contenido h2,
+.modalPost__contenido h3 {
+    font-family: var(--fuenteDisplay);
+    font-weight: 700;
+    margin: 28px 0 12px 0;
+}
+
+.modalPost__contenido pre {
+    background: #171717;
+    color: #f5f5f5;
+    padding: 16px;
+    overflow-x: auto;
+    font-family: var(--fuenteTecnica);
+    font-size: 13px;
+}
+
+.modalPost__contenido code {
+    font-family: var(--fuenteTecnica);
+    font-size: 0.9em;
+    background: rgba(23, 23, 23, 0.08);
+    padding: 2px 5px;
+}
+
+.modalPost__contenido pre code {
+    background: transparent;
+    padding: 0;
+}
+
+/* --- Responsive --- */
+@media (max-width: 1024px) {
+    .gridPosts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .contenedorBlog {
+        padding: calc(var(--margen) + 28px) calc(var(--margen) + 20px);
+    }
+
+    .gridPosts {
+        grid-template-columns: 1fr;
+    }
+
+    .modalPost__panel {
+        padding: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .marcoSuperior,
+    .marcoInferior {
+        height: var(--margenMovil);
+    }
+
+    .marcoIzquierdo,
+    .marcoDerecho {
+        width: var(--margenMovil);
+    }
+
+    .barraNavegacion {
+        height: 44px;
+        padding: 0 var(--insetMovil);
+    }
+
+    .logoFijo {
+        font-size: 13px;
+    }
+
+    .enlaceNav {
+        font-size: 12px;
+        padding: 4px 8px;
+    }
+
+    .contenedorBlog {
+        padding: 68px calc(var(--margenMovil) + var(--aireMovil)) 40px;
+    }
+
+    .modalPost {
+        padding: 12px;
+    }
+
+    .modalPost__panel {
+        padding: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

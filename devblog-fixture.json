@@ -1,0 +1,53 @@
+{
+  "posts": [
+    {
+      "id": 1,
+      "slug": "arquitectura-visual-threejs-y-rendimiento",
+      "title": "Arquitectura visual con Three.js sin sacrificar rendimiento",
+      "excerpt": "Cómo diseñar fondos WebGL sutiles que acompañan la lectura, respetan prefers-reduced-motion y pausan al cambiar de pestaña.",
+      "contentHtml": "<p>Un fondo 3D en un sitio editorial o portafolio debe sumar atmósfera sin competir con el contenido principal. La clave está en limitar la densidad de partículas, usar materiales ligeros y desacoplar el ciclo de renderizado del hilo principal cuando no es visible.</p><h2>Control de ciclo de vida</h2><p>Escuchar <code>document.visibilitychange</code> permite detener el <code>requestAnimationFrame</code> en segundo plano. Además, respetar <code>prefers-reduced-motion: reduce</code> garantiza una experiencia cómoda para todas las personas.</p><ul><li>Canvas fijo detrás del contenido con <code>pointer-events: none</code>.</li><li>Manejo explícito de <code>webglcontextlost</code> y fallback sin WebGL.</li><li>Paleta contenida para mantener contraste AA en tipografía.</li></ul>",
+      "dateLabel": "Diciembre 2026",
+      "published": true,
+      "position": 0,
+      "tags": ["three", "frontend", "rendimiento"],
+      "createdAt": "2026-12-06T00:00:00+00:00"
+    },
+    {
+      "id": 2,
+      "slug": "fastapi-en-render-cold-starts-y-cache",
+      "title": "FastAPI en Render: manejo de cold starts y caché en cliente",
+      "excerpt": "Estrategias prácticas para sobrevivir a servidores gratuitos que tardan ~50 segundos en despertar usando AbortController y localStorage.",
+      "contentHtml": "<p>Cuando despliegas un backend en un tier gratuito, la primera petición tras un periodo de inactividad puede tardar hasta 50 segundos. Si tu frontend usa un timeout corto, el usuario verá un error falso.</p><h2>Patrón recomendado</h2><p>Configurar un <code>AbortController</code> con margen de ~70 segundos, mostrar un estado de carga honesto y guardar la última respuesta válida en <code>localStorage</code> con una clave versionada mejora drásticamente la percepción de velocidad.</p><pre><code>const controller = new AbortController();\nsetTimeout(() =&gt; controller.abort(), 70000);</code></pre>",
+      "dateLabel": "Noviembre 2026",
+      "published": true,
+      "position": 1,
+      "tags": ["fastapi", "api", "frontend"],
+      "createdAt": "2026-11-20T00:00:00+00:00"
+    },
+    {
+      "id": 3,
+      "slug": "botones-triangulares-con-clip-path-y-difference",
+      "title": "Botones triangulares con clip-path y mix-blend-mode",
+      "excerpt": "Desglose de la microinteracción geométrica usada en la landing: cuña desfasada, transiciones limpias y accesibilidad de foco.",
+      "contentHtml": "<p>Las microinteracciones geométricas pueden dar identidad a una interfaz sin depender de librerías pesadas. Con dos pseudo-elementos y <code>clip-path: polygon(79% 17%, 0% 79%, 100% 79%)</code> logramos un corte diagonal preciso.</p><p>Al combinarlo con una segunda capa ligeramente desplazada y <code>mix-blend-mode: difference</code>, el botón reacciona al contraste del fondo manteniendo legibilidad y un estado <code>:focus-visible</code> claro para navegación por teclado.</p>",
+      "dateLabel": "Octubre 2026",
+      "published": true,
+      "position": 2,
+      "tags": ["css", "ui", "accesibilidad"],
+      "createdAt": "2026-10-14T00:00:00+00:00"
+    },
+    {
+      "id": 4,
+      "slug": "sanitizacion-html-en-cms-ligeros",
+      "title": "Sanitización de HTML en clientes ligeros sin dependencias",
+      "excerpt": "Cómo renderizar contenido enriquecido proveniente de un CMS evitando XSS mediante limpieza de nodos y atributos peligrosos.",
+      "contentHtml": "<p>Recibir <code>contentHtml</code> desde una API requiere validar qué etiquetas y atributos llegan al DOM. Incluso en proyectos sin bundler, podemos usar <code>DOMParser</code> para recorrer el árbol y eliminar <code>&lt;script&gt;</code>, <code>&lt;iframe&gt;</code>, manejadores <code>on*</code> y URLs con <code>javascript:</code>.</p><p>De esta forma mantenemos la flexibilidad del HTML editorial sin abrir vectores de inyección.</p>",
+      "dateLabel": "Septiembre 2026",
+      "published": true,
+      "position": 3,
+      "tags": ["seguridad", "frontend", "api"],
+      "createdAt": "2026-09-02T00:00:00+00:00"
+    }
+  ],
+  "total": 4
+}

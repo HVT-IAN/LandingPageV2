@@ -711,3 +711,31 @@ body.enCima .logoFijo {
         display: none;
     }
 }
+
+/* --- CTA hacia el DevBlog --- */
+.ctaDevblog {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 48px auto 0;
+    padding-top: 28px;
+    border-top: 1px solid rgba(10, 10, 10, 0.18);
+    max-width: 720px;
+}
+
+.ctaDevblog__texto {
+    margin: 0;
+    font-family: "Montserrat", sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    color: var(--textoTenue);
+}
+
+@media (min-width: 768px) {
+    .ctaDevblog {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
